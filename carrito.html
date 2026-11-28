@@ -71,13 +71,18 @@
       <label class="campo">Celular<input name="celular" required inputmode="tel" placeholder="3001234567" autocomplete="tel"></label>
       <label class="campo full">Correo electrónico<input name="correo" type="email" required autocomplete="email"></label>
     </div>
-    <h2 style="margin-top:34px">Envío</h2>
-    <div class="campos">
+    <h2 style="margin-top:34px">¿Cómo quieres recibirlo?</h2>
+    <div class="entregas" id="entregas">
+      <label class="entrega"><input type="radio" name="entrega" value="domicilio" checked><div><b>Envío a domicilio</b><small id="txtDomicilio">A cualquier parte de Colombia.</small></div></label>
+      <label class="entrega"><input type="radio" name="entrega" value="tienda"><div><b>Recoger en tienda</b><small id="txtTienda">Gratis · Puerto Boyacá</small></div></label>
+    </div>
+    <div class="aviso-tienda" id="avisoTienda" hidden></div>
+    <div class="campos" id="camposEnvio" style="margin-top:18px">
       <label class="campo">Departamento<select name="departamento"><option>Amazonas</option><option>Antioquia</option><option>Arauca</option><option>Atlántico</option><option>Bogotá D.C.</option><option>Bolívar</option><option selected>Boyacá</option><option>Caldas</option><option>Caquetá</option><option>Casanare</option><option>Cauca</option><option>Cesar</option><option>Chocó</option><option>Córdoba</option><option>Cundinamarca</option><option>Guainía</option><option>Guaviare</option><option>Huila</option><option>La Guajira</option><option>Magdalena</option><option>Meta</option><option>Nariño</option><option>Norte de Santander</option><option>Putumayo</option><option>Quindío</option><option>Risaralda</option><option>San Andrés</option><option>Santander</option><option>Sucre</option><option>Tolima</option><option>Valle del Cauca</option><option>Vaupés</option><option>Vichada</option></select></label>
       <label class="campo">Ciudad o municipio<input name="ciudad" required value="Puerto Boyacá" autocomplete="address-level2"></label>
       <label class="campo full">Dirección<input name="direccion" required placeholder="Calle, número, barrio, apto" autocomplete="street-address"></label>
-      <label class="campo full">Notas del pedido (opcional)<textarea name="notas" rows="2" placeholder="Talla del anillo, marcación, hora de entrega…"></textarea></label>
-    </div>
+      </div>
+    <div class="campos" style="margin-top:14px"><label class="campo full">Notas del pedido (opcional)<textarea name="notas" rows="2" placeholder="Talla del anillo, marcación, hora de entrega…"></textarea></label></div>
     <h2 style="margin-top:34px">Forma de pago</h2>
     <div class="metodos" id="metodos">
       <label class="metodo" data-m="tarjeta"><input type="radio" name="metodo" value="tarjeta"><div><b>Tarjeta débito o crédito, PSE o Nequi</b><small>Pago seguro con Wompi (Bancolombia).</small></div></label>
@@ -119,12 +124,18 @@ import { iniciar, Carrito, itemHTML, pesos, productos, $, $$, VISTA_PREVIA } fro
 const aj = await iniciar();
 Carrito.cargar();
 if (Carrito.items.length) Carrito.actualizarPrecios(await productos());
-const envioDe = s => aj.envioGratisDesde && s >= aj.envioGratisDesde ? 0 : aj.envio;
+const recoge = () => $('input[name="entrega"]:checked')?.value === "tienda";
+const envioDe = s => recoge() ? 0 : aj.envioGratisDesde && s >= aj.envioGratisDesde ? 0 : aj.envio;
+$("#txtDomicilio").textContent = `A toda Colombia · ${aj.envio ? pesos(aj.envio) : "Gratis"}${aj.envio && aj.envioGratisDesde ? ` (gratis desde ${pesos(aj.envioGratisDesde)})` : ""}`;
+$("#avisoTienda").innerHTML = `<b>Recoge tu pedido en nuestra tienda</b>${aj.direccion ? `<br>${aj.direccion}` : ""}${aj.horario ? `<br>${aj.horario}` : ""}<br><small>Te escribimos por WhatsApp cuando esté listo para recoger.</small>`;
+$$('input[name="entrega"]').forEach(r => r.addEventListener("change", () => {
+  $("#camposEnvio").hidden = recoge(); $("#avisoTienda").hidden = !recoge(); pintar();
+}));
 function pintar() {
   if (!Carrito.items.length) { $("#checkout").innerHTML = `<div class="vacio" style="grid-column:1/-1">Tu carrito está vacío. <a href="/tienda" style="text-decoration:underline">Ver la joyería</a></div>`; return; }
   const s = Carrito.subtotal(), e = envioDe(s), t = s + e;
   $("#resItems").innerHTML = Carrito.items.map(i => itemHTML(i)).join("");
-  $("#resSub").textContent = pesos(s); $("#resEnvio").textContent = e ? pesos(e) : "Gratis"; $("#resTotal").textContent = pesos(t);
+  $("#resSub").textContent = pesos(s); $("#resEnvio").textContent = recoge() ? "Recoge en tienda" : e ? pesos(e) : "Gratis"; $("#resTotal").textContent = pesos(t);
   const addi = $('[data-m="addi"]');
   const okAddi = aj.pagos?.addi && t >= 50000;
   addi.classList.toggle("off", !okAddi);
@@ -140,7 +151,7 @@ $("#formPago")?.addEventListener("submit", async e => {
   e.preventDefault(); $("#error").textContent = "";
   const f = Object.fromEntries(new FormData(e.target));
   const metodo = f.metodo; delete f.metodo;
-  if (!f.nombre || !f.apellido || !f.cedula || !/^3\d{9}$/.test(f.celular.replace(/\D/g, "").replace(/^57/, "")) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo) || !f.ciudad || !f.direccion)
+  if (!f.nombre || !f.apellido || !f.cedula || !/^3\d{9}$/.test(f.celular.replace(/\D/g, "").replace(/^57/, "")) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo) || (f.entrega !== "tienda" && (!f.ciudad || !f.direccion)))
     return $("#error").textContent = "Completa todos tus datos. El celular debe tener 10 dígitos y empezar por 3.";
   if (VISTA_PREVIA) return $("#error").textContent = "Vista previa: el pago funciona cuando la tienda está publicada.";
   $("#pagar").disabled = true; $("#pagar").textContent = "Procesando…";
