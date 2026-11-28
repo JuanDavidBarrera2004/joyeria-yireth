@@ -61,9 +61,10 @@ export async function onRequestPost({ env, request }) {
   };
 
   // ---- WhatsApp: el pedido queda registrado y se coordina el pago por chat ----
-  if (metodo === "whatsapp") {
+  // Addi se coordina por WhatsApp: la tienda le envía al cliente el link de pago de Addi
+  if (metodo === "whatsapp" || metodo === "addi") {
     await guardarPedido(env, pedido);
-    const msg = `¡Hola Joyería Yireth! ✨ Hice el pedido ${pedido.id}:\n\n` +
+    const msg = `¡Hola Joyería Yireth! ✨ Hice el pedido ${pedido.id}${metodo === "addi" ? " y quiero pagarlo a cuotas con Addi" : ""}:\n\n` +
       items.map(i => `• ${i.cantidad} x ${i.nombre} — ${pesos(i.precio * i.cantidad)}${i.marcacion ? `\n   ✎ Marcar: ${i.marcacion}` : ""}`).join("\n") +
       (cliente.entrega === "tienda" ? `\n\nEntrega: recojo en la tienda` : `\n\nEnvío: ${envio ? pesos(envio) : "Gratis"}`) +
       `\nTotal: ${pesos(total)}\n\nA nombre de ${cliente.nombre} ${cliente.apellido}${cliente.entrega === "tienda" ? "" : `, ${cliente.ciudad}`}.`;
