@@ -86,7 +86,7 @@
     <h2 style="margin-top:34px">Forma de pago</h2>
     <div class="metodos" id="metodos">
       <label class="metodo" data-m="tarjeta"><input type="radio" name="metodo" value="tarjeta"><div><b>Tarjeta débito o crédito, PSE o Nequi</b><small>Pago seguro con Wompi (Bancolombia).</small></div></label>
-      <label class="metodo" data-m="addi"><input type="radio" name="metodo" value="addi"><div><b>Paga a cuotas con Addi</b><small>Sin tarjeta de crédito: solo cédula y WhatsApp. Sujeto a aprobación. Desde $50.000.</small></div></label>
+      <label class="metodo" data-m="addi"><input type="radio" name="metodo" value="addi"><div><b>Paga a cuotas con Addi</b><small>Te enviamos el link de Addi por WhatsApp. Sin tarjeta de crédito, sujeto a aprobación.</small></div></label>
       <label class="metodo" data-m="whatsapp"><input type="radio" name="metodo" value="whatsapp"><div><b>Acordar el pago por WhatsApp</b><small>Te escribimos para confirmar y te enviamos los datos de pago.</small></div></label>
     </div>
     <p class="error" id="error"></p>
@@ -136,10 +136,7 @@ function pintar() {
   const s = Carrito.subtotal(), e = envioDe(s), t = s + e;
   $("#resItems").innerHTML = Carrito.items.map(i => itemHTML(i)).join("");
   $("#resSub").textContent = pesos(s); $("#resEnvio").textContent = recoge() ? "Recoge en tienda" : e ? pesos(e) : "Gratis"; $("#resTotal").textContent = pesos(t);
-  const addi = $('[data-m="addi"]');
-  const okAddi = aj.pagos?.addi && t >= 50000;
-  addi.classList.toggle("off", !okAddi);
-  addi.querySelector("small").textContent = !aj.pagos?.addi ? "Muy pronto disponible en línea." : t < 50000 ? "Disponible para compras desde $50.000." : "Sin tarjeta de crédito: solo cédula y WhatsApp. Sujeto a aprobación.";
+  // Addi: se coordina por WhatsApp (la tienda envía el link de pago)
   $('[data-m="tarjeta"]').classList.toggle("off", !aj.pagos?.tarjeta);
   if (!aj.pagos?.tarjeta) $('[data-m="tarjeta"] small').textContent = "Muy pronto disponible.";
   const sel = $('input[name="metodo"]:checked');
@@ -159,7 +156,7 @@ $("#formPago")?.addEventListener("submit", async e => {
     const r = await fetch("/api/pedido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cliente: f, metodo, items: Carrito.items.map(i => ({ id: i.id, cantidad: i.cantidad, marcacion: i.marcacion || "" })) }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "No se pudo crear el pedido");
-    if (metodo === "whatsapp") { Carrito.vaciar(); window.open(d.url, "_blank", "noopener"); location.href = "/gracias?pedido=" + d.pedido + "&wa=1"; }
+    if (metodo === "whatsapp" || metodo === "addi") { Carrito.vaciar(); window.open(d.url, "_blank", "noopener"); location.href = "/gracias?pedido=" + d.pedido + "&wa=1"; }
     else location.href = d.url;
   } catch (err) { $("#error").textContent = err.message; $("#pagar").disabled = false; $("#pagar").textContent = "Continuar al pago"; }
 });
