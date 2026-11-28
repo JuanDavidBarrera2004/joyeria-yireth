@@ -24,7 +24,10 @@ export async function onRequestPost({ env, request }) {
     correo: txt(c.correo, 100).toLowerCase(),
     departamento: txt(c.departamento, 40), ciudad: txt(c.ciudad, 60),
     direccion: txt(c.direccion, 120), notas: txt(c.notas, 300),
+    entrega: c.entrega === "tienda" ? "tienda" : "domicilio",
   };
+  // recoger en tienda: no hace falta dirección de envío
+  if (cliente.entrega === "tienda") { cliente.ciudad = "Puerto Boyacá"; cliente.departamento = "Boyacá"; cliente.direccion = "Recoge en tienda"; }
   if (!cliente.nombre || !cliente.apellido || cliente.cedula.length < 5 || cliente.celular.length !== 10 ||
       !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.correo) || !cliente.ciudad || !cliente.direccion)
     return json(400, { error: "Revisa tus datos: nombre, apellido, cédula, celular de 10 dígitos, correo, ciudad y dirección." });
@@ -47,7 +50,7 @@ export async function onRequestPost({ env, request }) {
 
   const aj = await leerAjustes(env);
   const subtotal = items.reduce((s, i) => s + i.precio * i.cantidad, 0);
-  const envio = costoEnvio(aj, subtotal);
+  const envio = cliente.entrega === "tienda" ? 0 : costoEnvio(aj, subtotal);
   const total = subtotal + envio;
   const metodo = ["tarjeta", "addi", "whatsapp"].includes(d.metodo) ? d.metodo : "whatsapp";
 
@@ -62,7 +65,8 @@ export async function onRequestPost({ env, request }) {
     await guardarPedido(env, pedido);
     const msg = `¡Hola Joyería Yireth! ✨ Hice el pedido ${pedido.id}:\n\n` +
       items.map(i => `• ${i.cantidad} x ${i.nombre} — ${pesos(i.precio * i.cantidad)}${i.marcacion ? `\n   ✎ Marcar: ${i.marcacion}` : ""}`).join("\n") +
-      `\n\nEnvío: ${envio ? pesos(envio) : "Gratis"}\nTotal: ${pesos(total)}\n\nA nombre de ${cliente.nombre} ${cliente.apellido}, ${cliente.ciudad}.`;
+      (cliente.entrega === "tienda" ? `\n\nEntrega: recojo en la tienda` : `\n\nEnvío: ${envio ? pesos(envio) : "Gratis"}`) +
+      `\nTotal: ${pesos(total)}\n\nA nombre de ${cliente.nombre} ${cliente.apellido}${cliente.entrega === "tienda" ? "" : `, ${cliente.ciudad}`}.`;
     return json(200, { pedido: pedido.id, url: `https://wa.me/${aj.whatsapp}?text=${encodeURIComponent(msg)}` });
   }
 
