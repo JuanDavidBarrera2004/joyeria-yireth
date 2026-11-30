@@ -251,11 +251,16 @@ export const Carrito = {
     if (it) it.cantidad += n; else this.items.push({ id: p.id, clave, nombre: p.nombre, precio: p.precio, categoria: p.categoria, imagen: p.imagenes?.[0] || "", cantidad: n, ...(marcacion ? { marcacion } : {}) });
     this.guardar();
   },
-  agregar(p, n = 1, marcacion = "") {
-    this.sumar(p, n, marcacion); aviso(`${p.nombre} agregado al carrito`); abrirCarrito(true);
+  async agregar(p, n = 1, marcacion = "") {
+    const origen = imagenDeOrigen();
+    this.reciente = marcacion ? p.id + "|" + marcacion : p.id;
+    this.sumar(p, n, marcacion);
+    await volarAlCarrito(origen, p.imagenes?.[0]);
+    aviso(`${p.nombre} agregado al carrito`); abrirCarrito(true);
   },
   cambiar(id, d) {
     const it = this.items.find(i => (i.clave || i.id) === id); if (!it) return;
+    this.tocado = id;
     it.cantidad += d; if (it.cantidad <= 0) this.items = this.items.filter(i => i !== it);
     this.guardar();
   },
@@ -271,9 +276,17 @@ export const Carrito = {
   subtotal() { return this.items.reduce((s, i) => s + i.precio * i.cantidad, 0); },
   cuenta() { return this.items.reduce((s, i) => s + i.cantidad, 0); },
   pintar() {
-    $$("[data-contador]").forEach(e => e.textContent = this.cuenta() || "");
+    const c = this.cuenta();
+    $$("[data-contador]").forEach(e => { if (e.textContent !== String(c || "") && c) { e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); } e.textContent = c || ""; });
     const caja = $("#carritoItems"); if (!caja) return;
     caja.innerHTML = this.items.length ? this.items.map(itemHTML).join("") : `<p class="carrito-vacio">Tu carrito está vacío.</p>`;
+    caja.querySelectorAll(".item").forEach((el, k) => {
+      el.style.setProperty("--i", k);
+      const id = this.items[k] && (this.items[k].clave || this.items[k].id);
+      if (id === this.reciente) el.classList.add("recien");
+      if (id === this.tocado) el.querySelector(".cant span")?.classList.add("pop");
+    });
+    this.reciente = this.tocado = null;
     $("#carritoSub").textContent = pesos(this.subtotal());
     $("#irPagar").classList.toggle("off", !this.items.length);
   },
@@ -304,14 +317,59 @@ function montarCarrito() {
   $$("[data-abrir-carrito]").forEach(b => b.addEventListener("click", () => abrirCarrito(true)));
   document.addEventListener("click", e => {
     const m = e.target.closest("[data-mas]"), n = e.target.closest("[data-menos]"), q = e.target.closest("[data-quitar]");
-    if (m) Carrito.cambiar(m.dataset.mas, 1); if (n) Carrito.cambiar(n.dataset.menos, -1); if (q) Carrito.quitar(q.dataset.quitar);
+    if (m) Carrito.cambiar(m.dataset.mas, 1);
+    if (n) { const it = Carrito.items.find(i => (i.clave || i.id) === n.dataset.menos); if (it && it.cantidad <= 1) salir(n, () => Carrito.cambiar(n.dataset.menos, -1)); else Carrito.cambiar(n.dataset.menos, -1); }
+    if (q) salir(q, () => Carrito.quitar(q.dataset.quitar));
   });
   Carrito.cargar(); Carrito.pintar();
   if (Carrito.items.length) productos().then(l => Carrito.actualizarPrecios(l)).catch(() => {});
 }
+// ---- animaciones del carrito ----
+const sinMovimiento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let ultimoToque = null;
+document.addEventListener("pointerdown", e => { ultimoToque = e.target; }, true);
+function imagenDeOrigen() {
+  const t = ultimoToque && ultimoToque.isConnected ? ultimoToque : null;
+  const zona = t?.closest("[data-id], .ficha, .producto, main") || document;
+  return zona.querySelector("#gPri img, .tarjeta-img img, img") || null;
+}
+// la foto de la joya "vuela" hasta la bolsa del encabezado
+function volarAlCarrito(img, src) {
+  const destino = [...$$("[data-abrir-carrito]")].find(b => b.offsetParent);
+  if (sinMovimiento() || !destino || !img || !img.getBoundingClientRect().width) return Promise.resolve();
+  const a = img.getBoundingClientRect(), b = destino.getBoundingClientRect();
+  const lado = Math.min(140, Math.max(70, a.width * .6));
+  const x0 = a.left + a.width / 2 - lado / 2, y0 = a.top + a.height / 2 - lado / 2;
+  const dx = b.left + b.width / 2 - (x0 + lado / 2), dy = b.top + b.height / 2 - (y0 + lado / 2);
+  const f = document.createElement("div");
+  f.className = "vuelo";
+  f.style.cssText = `left:${x0}px;top:${y0}px;width:${lado}px;height:${lado}px;background-image:url('${(src || img.currentSrc || img.src).replace(/'/g, "%27")}')`;
+  document.body.append(f);
+  const anim = f.animate([
+    { transform: "translate(0,0) scale(1)", opacity: 1 },
+    { transform: `translate(${dx * .45}px,${dy * .45 - 90}px) scale(.62)`, opacity: 1, offset: .45 },
+    { transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: .35 },
+  ], { duration: 720, easing: "cubic-bezier(.45,.05,.3,1)" });
+  return new Promise(ok => anim.onfinish = () => {
+    f.remove();
+    destino.classList.remove("rebote"); void destino.offsetWidth; destino.classList.add("rebote");
+    setTimeout(ok, 160);
+  });
+}
+// el artículo se desliza hacia afuera antes de quitarse
+function salir(boton, fin) {
+  const el = boton.closest(".item");
+  if (!el || sinMovimiento()) return fin();
+  el.style.height = el.offsetHeight + "px";
+  el.classList.add("saliendo");
+  setTimeout(fin, 320);
+}
+
 export function abrirCarrito(v) {
   if (location.pathname.startsWith("/carrito")) return;
-  $("#carrito")?.classList.toggle("abierto", v); $("#velo")?.classList.toggle("abierto", v);
+  const c = $("#carrito"); if (!c) return;
+  if (v && !c.classList.contains("abierto")) { c.classList.add("animar"); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove("animar"), 1200); }
+  c.classList.toggle("abierto", v); $("#velo")?.classList.toggle("abierto", v);
 }
 let tA;
 export function aviso(t) {
