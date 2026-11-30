@@ -119,7 +119,7 @@ export function tarjeta(p) {
 }
 export function pintarRejilla(cont, lista, vacio = "Pronto nuevas joyas.") {
   cont.innerHTML = lista.length ? lista.map(tarjeta).join("") : `<p class="vacio">${vacio}</p>`;
-  observar();
+  animar(cont.parentElement || cont);
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-add]"); if (!b) return;
@@ -154,7 +154,7 @@ export async function montarCarrusel(sec, lista) {
   if (lista.length < 2) return;
   const pista = $(".diapos", car), puntos = $$(".puntos button", car);
   let i = 0, t;
-  const ir = n => { i = (n + lista.length) % lista.length; pista.style.transform = `translateX(-${i * 100}%)`; puntos.forEach((p, k) => p.classList.toggle("sel", k === i)); reiniciar(); };
+  const ir = n => { i = (n + lista.length) % lista.length; pista.style.transform = `translateX(-${i * 100}%)`; puntos.forEach((p, k) => p.classList.toggle("sel", k === i)); [...pista.children].forEach((d, k) => d.classList.toggle("activa", k === i)); reiniciar(); };
   const reiniciar = () => { clearInterval(t); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) t = setInterval(() => ir(i + 1), 6000); };
   $(".izq", car).onclick = () => ir(i - 1); $(".der", car).onclick = () => ir(i + 1);
   puntos.forEach((p, k) => p.onclick = () => ir(k));
@@ -186,12 +186,16 @@ export async function montarLlegar(sec) {
   if (!u) return;
   const v = tipoVideo(u), btn = sec.querySelector("#verLlegar"), fondo = sec.querySelector("#llegarFondo");
   btn.hidden = false;
-  if (v.tipo === "archivo") fondo.innerHTML = `<video src="${esc(u)}" autoplay muted loop playsinline preload="metadata"></video>`;
-  if (v.tipo === "youtube") fondo.innerHTML = `<img src="https://i.ytimg.com/vi/${esc(v.id)}/maxresdefault.jpg" alt="" loading="lazy" onerror="this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'">`;
+  const play = `<button class="llegar-play" type="button" aria-label="Ver video de cómo llegar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>`;
+  if (v.tipo === "archivo") fondo.innerHTML = `<video src="${esc(u)}" autoplay muted loop playsinline preload="metadata"></video>${play}`;
+  else if (v.tipo === "youtube") fondo.innerHTML = `<img src="https://i.ytimg.com/vi/${esc(v.id)}/maxresdefault.jpg" alt="Video de cómo llegar a Joyería Yireth" loading="lazy" onerror="this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'">${play}`;
+  else if (v.tipo !== "enlace") fondo.insertAdjacentHTML("beforeend", play);
+  fondo.classList.add("con-video");
   const contenido = () => v.tipo === "youtube" ? `<iframe class="mv-ifr ancho" src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Cómo llegar a Joyería Yireth"></iframe>`
     : v.tipo === "instagram" ? `<iframe class="mv-ifr alto" src="https://www.instagram.com/${v.clase}/${esc(v.id)}/embed/" allow="autoplay; encrypted-media" title="Cómo llegar a Joyería Yireth"></iframe>`
     : v.tipo === "tiktok" ? `<iframe class="mv-ifr alto" src="https://www.tiktok.com/embed/v2/${esc(v.id)}" allow="autoplay; encrypted-media; fullscreen" title="Cómo llegar a Joyería Yireth"></iframe>`
     : `<video src="${esc(u)}" controls autoplay playsinline></video>`;
+  fondo.addEventListener("click", e => { if (e.target.closest(".llegar-play") || v.tipo === "archivo" || v.tipo === "youtube") btn.onclick(); });
   btn.onclick = () => {
     if (v.tipo === "enlace") return window.open(u, "_blank", "noopener");
     let m = document.getElementById("modalLlegar");
@@ -378,6 +382,20 @@ export function aviso(t) {
 }
 
 let obs;
+// Animaciones de aparición: títulos, tarjetas (en cascada), categorías, servicios, pie de página…
+const SEL_ANIM = ".sec-cab, .cab-pag .contenedor > *, .rejilla > *, .circulos > *, .circulo, .servicio, .promo-tarjeta, .video-tarj, .llegar-txt > *, .llegar-medio, .dos-col > *, .pie-col, .pie > .contenedor > div > *, .legal-indice, .pagina-texto > *";
+export function animar(raiz = document) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const grupos = new Map();
+  raiz.querySelectorAll(SEL_ANIM).forEach(el => {
+    if (el.classList.contains("anim") || el.closest(".carrito, .modal-video, .promo-velo, .diapo")) return;
+    el.classList.add("rev", "anim");
+    if (el.matches(".prod-foto, .rejilla > *")) el.classList.add("anim-foto");
+    const p = el.parentElement; const k = (grupos.get(p) || 0); grupos.set(p, k + 1);
+    el.style.setProperty("--d", `${Math.min(k, 8) * 85}ms`);
+  });
+  observar();
+}
 export function observar() {
   if (!("IntersectionObserver" in window)) return $$(".rev").forEach(e => e.classList.add("ver"));
   obs ||= new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("ver"); obs.unobserve(e.target); } }), { rootMargin: "0px 0px -30px" });
@@ -388,6 +406,11 @@ export const ICONO_WA = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidde
 
 /* ---------- arranque común ---------- */
 export async function iniciar() {
+  // encabezado compacto al bajar y animaciones de aparición
+  const cab = document.querySelector(".cab");
+  if (cab) { const f = () => cab.classList.toggle("bajo", scrollY > 40); addEventListener("scroll", f, { passive: true }); f(); }
+  document.documentElement.classList.add("listo");
+  requestAnimationFrame(() => animar());
   $(".hamb")?.addEventListener("click", () => $(".nav").classList.toggle("abierto"));
   $$(".buscador").forEach(f => f.addEventListener("submit", e => { e.preventDefault(); const q = $("input", f).value.trim(); location.href = "/tienda" + (q ? "?q=" + encodeURIComponent(q) : ""); }));
   $$("[data-anio]").forEach(e => e.textContent = new Date().getFullYear());
