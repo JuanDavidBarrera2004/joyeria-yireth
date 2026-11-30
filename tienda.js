@@ -52,7 +52,7 @@ async function ventanaPromo() {
     const v = document.createElement("div");
     v.className = "promo-velo";
     v.innerHTML = `<div class="promo-caja${p.imagen ? " con-foto" : ""}" role="dialog" aria-modal="true" aria-labelledby="promoTit">
-      <button class="promo-x" type="button" aria-label="Cerrar">&times;</button>
+      <button class="promo-x" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       ${p.imagen ? `<a class="promo-foto" href="${esc(p.enlace)}"><img src="${esc(p.imagen)}" alt="${esc(p.titulo)}"></a>` : ""}
       <div class="promo-txt">${p.etiqueta ? `<span class="promo-etq">${esc(p.etiqueta)}</span>` : ""}<h2 id="promoTit">${esc(p.titulo)}</h2>${p.descuento ? `<span class="promo-dcto">-${p.descuento}%</span><small>${p.todas ? "en todas las joyas" : "en las joyas seleccionadas"}</small>` : ""}${p.texto ? `<p>${esc(p.texto)}</p>` : ""}
         ${joyas.length ? `<div class="promo-minis">${joyas.slice(0, 4).map(j => `<a href="/producto/${esc(j.id)}" title="${esc(j.nombre)}"><img src="${esc(j.imagenes[0])}" alt="${esc(j.nombre)}" loading="lazy"></a>`).join("")}</div><small>${joyas.length} ${joyas.length === 1 ? "joya disponible" : "joyas disponibles"} en esta oferta</small>` : ""}
@@ -64,7 +64,6 @@ async function ventanaPromo() {
     document.addEventListener("keydown", tecla);
     document.body.append(v);
     requestAnimationFrame(() => v.classList.add("ver"));
-    v.querySelector(".promo-x").focus({ preventScroll: true });
   };
   setTimeout(mostrar, 900);
 }
@@ -169,6 +168,43 @@ export async function montarCarrusel(sec, lista) {
 
 /* ---------- carrito ---------- */
 /* ---------- videos del inicio ---------- */
+// Sección "Así llegas a Joyería Yireth": video de cómo llegar (enlace puesto en Ajustes del panel)
+function tipoVideo(u) {
+  try {
+    const x = new URL(u), h = x.hostname.replace(/^www\.|^m\./, "");
+    if (h === "youtu.be") return { tipo: "youtube", id: x.pathname.slice(1) };
+    if (h.endsWith("youtube.com")) { const id = x.searchParams.get("v") || (x.pathname.match(/\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1]; if (id) return { tipo: "youtube", id }; }
+    if (h.endsWith("instagram.com")) { const m = x.pathname.match(/\/(reel|p|tv)\/([\w-]+)/); if (m) return { tipo: "instagram", id: m[2], clase: m[1] }; }
+    if (h.endsWith("tiktok.com")) { const m = x.pathname.match(/\/video\/(\d+)/); if (m) return { tipo: "tiktok", id: m[1] }; }
+    if (/\.(mp4|webm|mov)(\?|$)/i.test(x.pathname) || x.pathname.startsWith("/api/video")) return { tipo: "archivo" };
+  } catch {}
+  return { tipo: "enlace" };
+}
+export async function montarLlegar(sec) {
+  if (!sec) return;
+  const u = (await ajustes()).videoLlegar;
+  if (!u) return;
+  const v = tipoVideo(u), btn = sec.querySelector("#verLlegar"), fondo = sec.querySelector("#llegarFondo");
+  btn.hidden = false;
+  if (v.tipo === "archivo") fondo.innerHTML = `<video src="${esc(u)}" autoplay muted loop playsinline preload="metadata"></video>`;
+  if (v.tipo === "youtube") fondo.innerHTML = `<img src="https://i.ytimg.com/vi/${esc(v.id)}/maxresdefault.jpg" alt="" loading="lazy" onerror="this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'">`;
+  const contenido = () => v.tipo === "youtube" ? `<iframe class="mv-ifr ancho" src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Cómo llegar a Joyería Yireth"></iframe>`
+    : v.tipo === "instagram" ? `<iframe class="mv-ifr alto" src="https://www.instagram.com/${v.clase}/${esc(v.id)}/embed/" allow="autoplay; encrypted-media" title="Cómo llegar a Joyería Yireth"></iframe>`
+    : v.tipo === "tiktok" ? `<iframe class="mv-ifr alto" src="https://www.tiktok.com/embed/v2/${esc(v.id)}" allow="autoplay; encrypted-media; fullscreen" title="Cómo llegar a Joyería Yireth"></iframe>`
+    : `<video src="${esc(u)}" controls autoplay playsinline></video>`;
+  btn.onclick = () => {
+    if (v.tipo === "enlace") return window.open(u, "_blank", "noopener");
+    let m = document.getElementById("modalLlegar");
+    if (!m) { m = document.createElement("div"); m.id = "modalLlegar"; m.className = "modal-video"; document.body.append(m); }
+    m.innerHTML = `<button class="mv-cerrar" aria-label="Cerrar">×</button><div class="mv-caja ${v.tipo === "youtube" ? "ancha" : ""}">${contenido()}</div>`;
+    m.hidden = false; document.body.style.overflow = "hidden";
+    const cerrar = () => { m.hidden = true; m.innerHTML = ""; document.body.style.overflow = ""; document.removeEventListener("keydown", tecla); };
+    const tecla = e => { if (e.key === "Escape") cerrar(); };
+    m.onclick = e => { if (e.target === m || e.target.closest(".mv-cerrar")) cerrar(); };
+    document.addEventListener("keydown", tecla);
+  };
+}
+
 export async function montarVideos(sec) {
   if (!sec) return;
   let l = [];

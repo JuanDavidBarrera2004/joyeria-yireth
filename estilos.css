@@ -441,15 +441,16 @@ label.campo{display:grid;gap:6px;font-size:12.5px;letter-spacing:.06em;color:var
 .promo-caja{position:relative;background:var(--marfil,#faf7f2);width:min(460px,100%);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35);transform:translateY(14px) scale(.98);transition:transform .3s ease;text-align:center}
 .promo-velo.ver .promo-caja{transform:none}
 .promo-caja.con-foto{width:min(520px,100%)}
-.promo-foto{display:block;background:#fff}.promo-foto img{display:block;width:100%;max-height:58vh;object-fit:contain}
+.promo-foto{display:block;background:#0f0807}.promo-foto img{display:block;width:100%;max-height:46vh;object-fit:contain}
 .promo-txt{padding:30px 30px 32px;display:grid;gap:12px;justify-items:center}
 .promo-etq{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#a3392b;font-weight:500}
 .promo-txt h2{font:500 clamp(26px,4.5vw,34px)/1.1 "Cormorant Garamond",Georgia,serif;margin:0}
 .promo-txt p{color:var(--gris,#6b6460);margin:0;line-height:1.55}
 .promo-txt small{color:var(--gris,#6b6460);font-size:13px}
 .promo-txt .btn{margin-top:6px}
-.promo-x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:26px;line-height:1;cursor:pointer;color:#2a1311;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-.promo-x:hover{background:#fff}
+.promo-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(26,14,12,.55);color:#fff;cursor:pointer;z-index:2;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .2s,transform .2s;outline:none}
+.promo-x:hover{background:rgba(26,14,12,.8);transform:rotate(90deg)}
+.promo-x:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px #b8902f}
 /* ---- Página de promociones ---- */
 .promos-lista{display:grid;gap:22px;margin-bottom:56px}
 .promo-tarjeta{display:grid;grid-template-columns:1fr;background:#fff;border:1px solid var(--linea,#e8e0d6);overflow:hidden}
@@ -497,3 +498,26 @@ label.campo{display:grid;gap:6px;font-size:12.5px;letter-spacing:.06em;color:var
 .aviso-tienda{margin-top:14px;background:var(--crema,#f3ece2);padding:16px 18px;line-height:1.6;font-size:14.5px}.aviso-tienda small{color:var(--gris,#6b6460)}
 #camposEnvio[hidden],.aviso-tienda[hidden]{display:none}
 @media(max-width:560px){.entregas{grid-template-columns:1fr}}
+.promo-caja{scrollbar-width:none}.promo-caja::-webkit-scrollbar{display:none}
+.promo-txt{padding:24px 26px 26px;gap:10px}
+/* ---- Así llegas a Joyería Yireth ---- */
+.llegar{position:relative;min-height:560px;display:flex;align-items:center;overflow:hidden;background:#1a0e0c;color:#fff}
+.llegar-fondo,.llegar-velo{position:absolute;inset:0}
+.llegar-fondo iframe,.llegar-fondo video,.llegar-fondo img{width:100%;height:100%;object-fit:cover;border:0;display:block}
+.llegar-mapa{pointer-events:none;filter:grayscale(.35) contrast(1.05);transform:scale(1.15)}
+.llegar-velo{background:linear-gradient(90deg,rgba(20,10,8,.88) 0%,rgba(20,10,8,.6) 45%,rgba(20,10,8,.12) 100%)}
+.llegar-txt{position:relative;z-index:1;padding-top:70px;padding-bottom:70px}
+.llegar-txt .sup{color:#e2c27a}
+.llegar-txt h2{font:500 clamp(40px,6vw,68px)/1.02 "Cormorant Garamond",Georgia,serif;margin:6px 0 22px;color:#fff}
+.llegar .datos{display:grid;gap:10px;margin:0 0 30px;padding:0;list-style:none;max-width:460px}
+.llegar .datos li{display:flex;gap:12px;align-items:center;color:rgba(255,255,255,.88);font-size:15px}
+.llegar .datos a{color:inherit}.llegar .datos svg{color:#e2c27a;flex:none}
+.llegar-btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn-blanco{background:#fff;color:#1a0e0c;border:1px solid #fff;display:inline-flex;gap:10px;align-items:center}.btn-blanco:hover{background:#f3ece2}
+.btn-borde-claro{border:1px solid rgba(255,255,255,.7);color:#fff;background:transparent}.btn-borde-claro:hover{background:rgba(255,255,255,.1)}
+.btn-blanco[hidden]{display:none}
+.mv-caja.ancha{max-width:min(92vw,960px);width:100%}
+.mv-ifr{border:0;display:block;margin:auto;background:#000}
+.mv-ifr.ancho{width:100%;aspect-ratio:16/9}
+.mv-ifr.alto{width:min(92vw,400px);height:min(82vh,720px)}
+@media(max-width:760px){.llegar{min-height:600px;align-items:flex-end}.llegar-velo{background:linear-gradient(0deg,rgba(20,10,8,.92) 0%,rgba(20,10,8,.7) 55%,rgba(20,10,8,.2) 100%)}}
