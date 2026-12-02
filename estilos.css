@@ -593,3 +593,9 @@ html.listo body{animation:entradaPag .7s var(--ease-lux) both}
 /* botón de WhatsApp con pulso suave */
 .wa-flot::before{content:"";position:absolute;inset:0;border-radius:50%;background:#25d366;z-index:-1;animation:onda 2.6s ease-out infinite}
 @media(prefers-reduced-motion:reduce){html.listo body,.wa-flot::before,.llegar-play::before{animation:none}.rev.anim,.anim-foto .prod-foto,.diapo .caja-txt>*{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important;transition:none!important}}
+/* video de YouTube en el recuadro, en alta resolución */
+.yt-fondo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.yt-fondo iframe{position:absolute!important;left:50%;top:50%;width:200%!important;height:200%!important;transform:translate(-50%,-50%) scale(.5);border:0}
+@media(min-aspect-ratio:1/1){.yt-fondo iframe{min-height:200%}}
+.llegar-medio .yt-fondo{transform:scale(1.13)}  /* oculta los bordes del reproductor */
+.mv-caja.ancha{max-width:min(94vw,1280px)}

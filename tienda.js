@@ -188,10 +188,16 @@ export async function montarLlegar(sec) {
   btn.hidden = false;
   const play = `<button class="llegar-play" type="button" aria-label="Ver video de cómo llegar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>`;
   if (v.tipo === "archivo") fondo.innerHTML = `<video src="${esc(u)}" autoplay muted loop playsinline preload="metadata"></video>${play}`;
-  else if (v.tipo === "youtube") fondo.innerHTML = `<img src="https://i.ytimg.com/vi/${esc(v.id)}/maxresdefault.jpg" alt="Video de cómo llegar a Joyería Yireth" loading="lazy" onerror="this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'">${play}`;
+  else if (v.tipo === "youtube") {
+    // el video se reproduce en el recuadro (sin sonido, en bucle). El reproductor se dibuja al doble de tamaño
+    // y se reduce con CSS, así YouTube entrega la calidad más alta (1080p o más si el video la tiene)
+    const yt = `https://www.youtube-nocookie.com/embed/${esc(v.id)}?autoplay=1&mute=1&loop=1&playlist=${esc(v.id)}&controls=0&disablekb=1&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&vq=hd2160`;
+    fondo.innerHTML = `<img src="https://i.ytimg.com/vi/${esc(v.id)}/maxresdefault.jpg" alt="Video de cómo llegar a Joyería Yireth" loading="lazy" onerror="this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'">
+      <div class="yt-fondo"><iframe src="${yt}" title="Video de cómo llegar a Joyería Yireth" tabindex="-1" allow="autoplay; encrypted-media" loading="lazy"></iframe></div>${play}`;
+  }
   else if (v.tipo !== "enlace") fondo.insertAdjacentHTML("beforeend", play);
   fondo.classList.add("con-video");
-  const contenido = () => v.tipo === "youtube" ? `<iframe class="mv-ifr ancho" src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Cómo llegar a Joyería Yireth"></iframe>`
+  const contenido = () => v.tipo === "youtube" ? `<iframe class="mv-ifr ancho" src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1&vq=hd2160" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Cómo llegar a Joyería Yireth"></iframe>`
     : v.tipo === "instagram" ? `<iframe class="mv-ifr alto" src="https://www.instagram.com/${v.clase}/${esc(v.id)}/embed/" allow="autoplay; encrypted-media" title="Cómo llegar a Joyería Yireth"></iframe>`
     : v.tipo === "tiktok" ? `<iframe class="mv-ifr alto" src="https://www.tiktok.com/embed/v2/${esc(v.id)}" allow="autoplay; encrypted-media; fullscreen" title="Cómo llegar a Joyería Yireth"></iframe>`
     : `<video src="${esc(u)}" controls autoplay playsinline></video>`;
